@@ -480,60 +480,119 @@ function renderNotifications(root, session) {
 }
 
 async function renderProfile(root, session) {
-  const driverDoc = (await getDriverById(session.user.uid)) || {};
-  root.innerHTML = `
-    <div class="panel" style="max-width:620px;">
-      <div class="panel-header"><h2 class="panel-title">Profil Driver</h2></div>
-      <div class="panel-body">
-        <form id="drvProfileForm">
-          <div class="form-group">
-            <label class="form-label">Nama Lengkap *</label>
-            <input type="text" id="dpName" class="form-control" required value="${escapeHtml(driverDoc.nama || session.profile?.nama || '')}">
+  let driverDoc = (await getDriverById(session.user.uid)) || {};
+  let isEditing = false;
+
+  function draw() {
+    const nama = driverDoc.nama || session.profile?.nama || 'Driver';
+    const photoURL = driverDoc.photoURL || session.profile?.photoURL || '';
+    const phone = driverDoc.phone || session.profile?.phone || '';
+    const initials = nama.trim().charAt(0).toUpperCase();
+
+    root.innerHTML = `
+      <div class="profile-card">
+        <div class="profile-cover"></div>
+        <div class="profile-header-row">
+          <div class="profile-identity">
+            <div class="profile-avatar-lg">
+              ${photoURL ? `<img src="${escapeHtml(photoURL)}" alt="Foto Driver">` : initials}
+            </div>
+            <div>
+              <h2 style="font-size:1.4rem;margin-bottom:0.2rem;">${escapeHtml(nama)}</h2>
+              <span class="badge badge-gold">DRIVER &bull; ${driverDoc.ratingAverage || 5.0} &#9733;</span>
+            </div>
           </div>
-          <div class="form-group">
-            <label class="form-label">Email</label>
-            <input type="email" class="form-control" disabled value="${escapeHtml(session.user?.email || '')}">
+          ${!isEditing ? `<button type="button" id="dpEditToggleBtn" class="btn btn-primary btn-sm">&#9998; Edit Profil</button>` : ''}
+        </div>
+
+        ${!isEditing ? `
+          <div class="biodata-grid">
+            <div class="biodata-item"><span>Nama Lengkap</span><strong>${escapeHtml(nama)}</strong></div>
+            <div class="biodata-item"><span>Email</span><strong>${escapeHtml(session.user?.email || '-')}</strong></div>
+            <div class="biodata-item"><span>Nomor WhatsApp</span><strong>${escapeHtml(phone || 'Belum diisi')}</strong></div>
+            <div class="biodata-item"><span>Nomor SIM</span><strong>${escapeHtml(driverDoc.licenseNumber || 'Belum diisi')}</strong></div>
+            <div class="biodata-item"><span>Kendaraan Utama</span><strong>${escapeHtml(driverDoc.vehicleName || 'Belum ditentukan Admin')}</strong></div>
+            <div class="biodata-item"><span>Total Perjalanan</span><strong>${driverDoc.completedTrips || 0} perjalanan</strong></div>
           </div>
-          <div class="form-group">
-            <label class="form-label">Nomor WhatsApp *</label>
-            <input type="tel" id="dpPhone" class="form-control" required value="${escapeHtml(driverDoc.phone || session.profile?.phone || '')}">
+        ` : `
+          <div style="padding:0 var(--space-xl) var(--space-xl);">
+            <form id="drvProfileForm">
+              <div class="grid grid-2">
+                <div class="form-group">
+                  <label class="form-label">Nama Lengkap *</label>
+                  <input type="text" id="dpName" class="form-control" required value="${escapeHtml(nama)}">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Nomor WhatsApp *</label>
+                  <input type="tel" id="dpPhone" class="form-control" required value="${escapeHtml(phone)}">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nomor SIM</label>
+                <input type="text" id="dpSim" class="form-control" value="${escapeHtml(driverDoc.licenseNumber || '')}">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Upload Foto Profil Baru</label>
+                <input type="file" id="dpPhoto" class="form-control" accept="image/*">
+              </div>
+              <div style="display:flex;gap:0.65rem;justify-content:flex-end;flex-wrap:wrap;">
+                <button type="button" id="dpCancelBtn" class="btn btn-outline">Batal</button>
+                <button type="submit" id="dpSaveBtn" class="btn btn-gold">Simpan Profil</button>
+              </div>
+            </form>
           </div>
-          <div class="form-group">
-            <label class="form-label">Nomor SIM</label>
-            <input type="text" id="dpSim" class="form-control" value="${escapeHtml(driverDoc.licenseNumber || '')}">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Upload Foto Profil Baru</label>
-            <input type="file" id="dpPhoto" class="form-control" accept="image/*">
-          </div>
-          <button type="submit" id="dpSaveBtn" class="btn btn-primary">Simpan Profil</button>
-        </form>
+        `}
       </div>
-    </div>
-  `;
+    `;
 
-  document.getElementById('drvProfileForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('dpSaveBtn');
-    btn.disabled = true;
-    btn.textContent = 'Menyimpan...';
-    try {
-      let photoURL = driverDoc.photoURL || '';
-      const file = document.getElementById('dpPhoto').files[0];
-      if (file) photoURL = await uploadFileToStorage(file, `drivers/${session.user.uid}`);
-
-      await updateDriverProfile(session.user.uid, {
-        nama: document.getElementById('dpName').value.trim(),
-        phone: document.getElementById('dpPhone').value.trim(),
-        licenseNumber: document.getElementById('dpSim').value.trim(),
-        photoURL
+    if (!isEditing) {
+      document.getElementById('dpEditToggleBtn').addEventListener('click', () => {
+        isEditing = true;
+        draw();
       });
-      showToast('Profil Driver diperbarui!', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Simpan Profil';
+    } else {
+      document.getElementById('dpCancelBtn').addEventListener('click', () => {
+        isEditing = false;
+        draw();
+      });
+
+      document.getElementById('drvProfileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('dpSaveBtn');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+        try {
+          let nextPhoto = photoURL;
+          const file = document.getElementById('dpPhoto').files[0];
+          if (file) nextPhoto = await uploadFileToStorage(file, `drivers/${session.user.uid}`);
+
+          const updated = {
+            nama: document.getElementById('dpName').value.trim(),
+            phone: document.getElementById('dpPhone').value.trim(),
+            licenseNumber: document.getElementById('dpSim').value.trim(),
+            photoURL: nextPhoto
+          };
+
+          await updateDriverProfile(session.user.uid, updated);
+          driverDoc = { ...driverDoc, ...updated };
+          session.profile = { ...(session.profile || {}), ...updated };
+
+          const topAvatar = document.querySelector('.topbar-avatar');
+          if (topAvatar && nextPhoto) topAvatar.innerHTML = `<img src="${escapeHtml(nextPhoto)}" alt="Avatar">`;
+          const topName = document.querySelector('.topbar-user-info strong');
+          if (topName) topName.textContent = updated.nama;
+
+          isEditing = false;
+          showToast('Profil Driver diperbarui!', 'success');
+          draw();
+        } catch (err) {
+          showToast(err.message, 'error');
+          btn.disabled = false;
+          btn.textContent = 'Simpan Profil';
+        }
+      });
     }
-  });
+  }
+
+  draw();
 }

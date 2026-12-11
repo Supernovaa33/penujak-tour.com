@@ -797,59 +797,114 @@ async function renderReviews(root, session) {
 }
 
 function renderProfile(root, session) {
-  root.innerHTML = `
-    <div class="panel" style="max-width:620px;">
-      <div class="panel-header"><h2 class="panel-title">Profil Customer Saya</h2></div>
-      <div class="panel-body">
-        <form id="custProfileForm">
-          <div class="form-group">
-            <label class="form-label">Nama Lengkap *</label>
-            <input type="text" id="cpName" class="form-control" required value="${escapeHtml(session.profile?.nama || '')}">
+  let isEditing = false;
+
+  function draw() {
+    const p = session.profile || {};
+    const initials = (p.nama || session.user?.email || 'C').trim().charAt(0).toUpperCase();
+
+    root.innerHTML = `
+      <div class="profile-card">
+        <div class="profile-cover"></div>
+        <div class="profile-header-row">
+          <div class="profile-identity">
+            <div class="profile-avatar-lg">
+              ${p.photoURL ? `<img id="cpAvatarPreview" src="${escapeHtml(p.photoURL)}" alt="Foto Profil">` : `<span id="cpAvatarInitial">${initials}</span>`}
+            </div>
+            <div>
+              <h2 style="font-size:1.4rem;margin-bottom:0.2rem;">${escapeHtml(p.nama || 'Customer')}</h2>
+              <span class="badge badge-gold">CUSTOMER</span>
+            </div>
           </div>
-          <div class="form-group">
-            <label class="form-label">Email</label>
-            <input type="email" class="form-control" disabled value="${escapeHtml(session.user?.email || '')}">
+          ${!isEditing ? `<button type="button" id="cpEditToggleBtn" class="btn btn-primary btn-sm">&#9998; Edit Profil</button>` : ''}
+        </div>
+
+        ${!isEditing ? `
+          <div class="biodata-grid">
+            <div class="biodata-item"><span>Nama Lengkap</span><strong>${escapeHtml(p.nama || '-')}</strong></div>
+            <div class="biodata-item"><span>Email</span><strong>${escapeHtml(session.user?.email || '-')}</strong></div>
+            <div class="biodata-item"><span>Nomor Telepon / WhatsApp</span><strong>${escapeHtml(p.phone || 'Belum diisi')}</strong></div>
+            <div class="biodata-item"><span>Alamat</span><strong>${escapeHtml(p.address || 'Belum diisi')}</strong></div>
+            <div class="biodata-item"><span>Status Akun</span><strong>${renderStatusBadge(p.status === 'inactive' ? 'INACTIVE' : 'ACTIVE')}</strong></div>
           </div>
-          <div class="form-group">
-            <label class="form-label">Nomor Telepon / WhatsApp *</label>
-            <input type="tel" id="cpPhone" class="form-control" required value="${escapeHtml(session.profile?.phone || '')}">
+        ` : `
+          <div style="padding:0 var(--space-xl) var(--space-xl);">
+            <form id="custProfileForm">
+              <div class="grid grid-2">
+                <div class="form-group">
+                  <label class="form-label">Nama Lengkap *</label>
+                  <input type="text" id="cpName" class="form-control" required value="${escapeHtml(p.nama || '')}">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Nomor Telepon / WhatsApp *</label>
+                  <input type="tel" id="cpPhone" class="form-control" required value="${escapeHtml(p.phone || '')}">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Alamat</label>
+                <input type="text" id="cpAddr" class="form-control" value="${escapeHtml(p.address || '')}">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Upload Foto Profil Baru</label>
+                <input type="file" id="cpPhoto" class="form-control" accept="image/*">
+              </div>
+              <div style="display:flex;gap:0.65rem;justify-content:flex-end;flex-wrap:wrap;">
+                <button type="button" id="cpCancelBtn" class="btn btn-outline">Batal</button>
+                <button type="submit" id="cpSaveBtn" class="btn btn-gold">Simpan Profil</button>
+              </div>
+            </form>
           </div>
-          <div class="form-group">
-            <label class="form-label">Alamat</label>
-            <input type="text" id="cpAddr" class="form-control" value="${escapeHtml(session.profile?.address || '')}">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Upload Foto Profil Baru</label>
-            <input type="file" id="cpPhoto" class="form-control" accept="image/*">
-          </div>
-          <button type="submit" id="cpSaveBtn" class="btn btn-primary">Simpan Profil</button>
-        </form>
+        `}
       </div>
-    </div>
-  `;
+    `;
 
-  document.getElementById('custProfileForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('cpSaveBtn');
-    btn.disabled = true;
-    btn.textContent = 'Menyimpan...';
-    try {
-      let photoURL = session.profile?.photoURL || '';
-      const file = document.getElementById('cpPhoto').files[0];
-      if (file) photoURL = await uploadFileToStorage(file, `profiles/${session.user.uid}`);
-
-      await updateCustomerProfile(session.user.uid, {
-        nama: document.getElementById('cpName').value.trim(),
-        phone: document.getElementById('cpPhone').value.trim(),
-        address: document.getElementById('cpAddr').value.trim(),
-        photoURL
+    if (!isEditing) {
+      document.getElementById('cpEditToggleBtn').addEventListener('click', () => {
+        isEditing = true;
+        draw();
       });
-      showToast('Profil berhasil diperbarui!', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Simpan Profil';
+    } else {
+      document.getElementById('cpCancelBtn').addEventListener('click', () => {
+        isEditing = false;
+        draw();
+      });
+
+      document.getElementById('custProfileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('cpSaveBtn');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+        try {
+          let photoURL = p.photoURL || '';
+          const file = document.getElementById('cpPhoto').files[0];
+          if (file) photoURL = await uploadFileToStorage(file, `profiles/${session.user.uid}`);
+
+          const updated = {
+            nama: document.getElementById('cpName').value.trim(),
+            phone: document.getElementById('cpPhone').value.trim(),
+            address: document.getElementById('cpAddr').value.trim(),
+            photoURL
+          };
+
+          await updateCustomerProfile(session.user.uid, updated);
+          session.profile = { ...p, ...updated };
+
+          const topAvatar = document.querySelector('.topbar-avatar');
+          if (topAvatar && photoURL) topAvatar.innerHTML = `<img src="${escapeHtml(photoURL)}" alt="Avatar">`;
+          const topName = document.querySelector('.topbar-user-info strong');
+          if (topName) topName.textContent = updated.nama;
+
+          isEditing = false;
+          showToast('Profil berhasil diperbarui!', 'success');
+          draw();
+        } catch (err) {
+          showToast(err.message, 'error');
+          btn.disabled = false;
+          btn.textContent = 'Simpan Profil';
+        }
+      });
     }
-  });
+  }
+
+  draw();
 }

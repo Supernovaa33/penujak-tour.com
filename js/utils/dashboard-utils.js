@@ -172,8 +172,8 @@ export async function initDashboardShell({
         <h1 class="topbar-title" id="topbarPageTitle">${t(navItems.find((i) => i.id === activeId)?.i18n || roleTitleKey)}</h1>
       </div>
       <div class="topbar-right">
-        <a href="../index.html" class="btn btn-outline btn-sm" title="Lihat Website Publik">
-          &#127760; <span data-i18n="dash.visitWeb">${t('dash.visitWeb')}</span>
+        <a href="../index.html" class="btn btn-outline btn-sm topbar-visit-btn" title="Lihat Website Publik">
+          &#127760; <span class="visit-label-full" data-i18n="dash.visitWeb">${t('dash.visitWeb')}</span>
         </a>
         <div class="lang-switcher" aria-label="Language Switcher">
           <button type="button" class="lang-btn ${currentLang === 'id' ? 'active' : ''}" data-lang="id">ID</button>
@@ -183,7 +183,7 @@ export async function initDashboardShell({
           &#128276;
           ${unreadCount > 0 ? `<span class="notif-dot">${unreadCount}</span>` : ''}
         </a>
-        <div class="topbar-user">
+        <a href="${session.role === 'admin' ? 'settings.html' : 'profile.html'}" class="topbar-user" title="Profil Saya">
           <div class="topbar-avatar">
             ${session.profile?.photoURL ? `<img src="${session.profile.photoURL}" alt="Avatar">` : initials}
           </div>
@@ -191,7 +191,7 @@ export async function initDashboardShell({
             <strong>${escapeHtml(session.profile?.nama || 'User')}</strong>
             <span>${escapeHtml(session.role.toUpperCase())}</span>
           </div>
-        </div>
+        </a>
       </div>
     `;
 
