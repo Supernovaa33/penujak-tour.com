@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rental Kendaraan — TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body>
+  <header id="navbar-root"></header>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 data-i18n="nav.rental">Rental Kendaraan</h1>
+      <p data-i18n="common.driverIncluded">Wajib Termasuk Driver (Tidak Lepas Kunci)</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <div class="notice-banner">
+        <span>&#128664;</span>
+        <div>
+          <strong>Kebijakan Keselamatan:</strong> Semua layanan rental mobil maupun motor di TOUR PENUJAK wajib
+          menggunakan Driver resmi kami (tidak menyediakan sewa lepas kunci).
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="searchVehicle">Cari Kendaraan</label>
+          <input type="text" id="searchVehicle" class="form-control"
+            placeholder="Contoh: Avanza, Innova, Hiace, NMAX...">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="filterType">Jenis Kendaraan</label>
+          <select id="filterType" class="form-control">
+            <option value="all">Semua Jenis</option>
+            <option value="car">Mobil</option>
+            <option value="motorcycle">Motor</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="filterPrice">Batas Harga / Hari</label>
+          <select id="filterPrice" class="form-control">
+            <option value="all">Semua Harga</option>
+            <option value="300000">&le; Rp 300.000</option>
+            <option value="650000">&le; Rp 650.000</option>
+            <option value="1200000">&le; Rp 1.200.000</option>
+          </select>
+        </div>
+        <button type="button" id="resetFilter" class="btn btn-outline" data-i18n="common.reset">Reset</button>
+      </div>
+
+      <!-- Vehicle Catalog Grid -->
+      <div id="vehicleGrid" class="grid grid-3"></div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from './js/utils/public-init.js';
+    import {
+      fetchCollection,
+      formatIDR,
+      renderEmptyState,
+      renderSkeletonCards
+    } from './js/services/catalog.js';
+
+    initPublicPage('rental');
+
+    const grid = document.getElementById('vehicleGrid');
+    const searchInput = document.getElementById('searchVehicle');
+    const typeSelect = document.getElementById('filterType');
+    const priceSelect = document.getElementById('filterPrice');
+    const resetBtn = document.getElementById('resetFilter');
+
+    let allVehicles = [];
+    renderSkeletonCards(grid, 6);
+
+    async function loadVehicles() {
+      try {
+        const res = await fetchCollection('vehicles', { whereField: 'isActive', whereValue: true });
+        if (!res.configured) {
+          renderEmptyState(
+            grid,
+            '&#128663;',
+            'Menunggu Konfigurasi Firebase',
+            'Lengkapi js/firebase/config.js dan tambahkan armada melalui Admin Dashboard untuk menampilkan katalog kendaraan.'
+          );
+          return;
+        }
+        allVehicles = res.items;
+        renderVehicles(allVehicles);
+      } catch (err) {
+        renderEmptyState(grid, '&#9888;&#65039;', 'Gagal Memuat Armada', 'Terjadi kendala saat membaca koleksi vehicles dari Firestore.');
+      }
+    }
+
+    function renderVehicles(list) {
+      if (!list.length) {
+        renderEmptyState(grid, '&#128663;', 'Belum Ada Kendaraan', 'Tidak ada kendaraan yang cocok dengan kriteria pencarian atau belum ditambahkan Admin.');
+        return;
+      }
+
+      grid.innerHTML = list.map((v) => `
+        <article class="card">
+          <div class="card-img-wrap">
+            <img src="${v.imageUrl || 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80'}" alt="${v.name}">
+            <span class="card-badge">${v.type === 'motorcycle' ? 'Motor + Driver' : 'Mobil + Driver'}</span>
+            <span class="card-badge card-badge-right" style="background:${v.isAvailable ? 'rgba(30,126,52,0.92)' : 'rgba(217,119,6,0.92)'}; color:#fff; border-color:transparent;">
+              ${v.isAvailable ? 'Tersedia' : 'Terjadwal'}
+            </span>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${v.name}</h3>
+            <div class="card-meta">
+              <span>&#128101; Kapasitas ${v.capacity || '-'} orang</span>
+              <span>&#128737;&#65039; Termasuk Driver</span>
+            </div>
+            <p class="card-text">${Array.isArray(v.facilities) ? v.facilities.join(' • ') : (v.facilities || 'AC, Audio, Driver Lokal Berpengalaman')}</p>
+            <div class="card-footer">
+              <div class="price-tag">${formatIDR(v.pricePerDay)} <small>/ hari</small></div>
+              <a href="vehicle-detail.html?id=${v.id}" class="btn btn-primary btn-sm">Detail & Pesan</a>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function applyFilters() {
+      const keyword = searchInput.value.toLowerCase().trim();
+      const type = typeSelect.value;
+      const maxPrice = priceSelect.value === 'all' ? Infinity : Number(priceSelect.value);
+
+      const filtered = allVehicles.filter((v) => {
+        const matchName = (v.name || '').toLowerCase().includes(keyword);
+        const matchType = type === 'all' || v.type === type;
+        const matchPrice = Number(v.pricePerDay || 0) <= maxPrice;
+        return matchName && matchType && matchPrice;
+      });
+      renderVehicles(filtered);
+    }
+
+    searchInput.addEventListener('input', applyFilters);
+    typeSelect.addEventListener('change', applyFilters);
+    priceSelect.addEventListener('change', applyFilters);
+    resetBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      typeSelect.value = 'all';
+      priceSelect.value = 'all';
+      renderVehicles(allVehicles);
+    });
+
+    loadVehicles();
+  </script>
+</body>
+
+</html>

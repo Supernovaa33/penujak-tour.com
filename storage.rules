@@ -1,0 +1,45 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.role == 'admin' ||
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    // Aset publik website (vehicles, destinations, packages, gallery, site-logo)
+    match /{folder}/{allPaths=**} {
+      allow read: if folder in ['vehicles', 'destinations', 'packages', 'gallery', 'site-assets'];
+      allow write: if isAdmin() && folder in ['vehicles', 'destinations', 'packages', 'gallery', 'site-assets'];
+    }
+
+    // Foto & dokumen Driver
+    match /drivers/{driverId}/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || (isSignedIn() && request.auth.uid == driverId);
+    }
+
+    // Foto profil Customer
+    match /profiles/{userId}/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+    }
+
+    // Bukti transfer pembayaran (hanya Customer terkait & Admin)
+    match /payment-proofs/{bookingId}/{allPaths=**} {
+      allow read: if isAdmin() || (
+        isSignedIn() &&
+        firestore.get(/databases/(default)/documents/bookings/$(bookingId)).data.customerId == request.auth.uid
+      );
+      allow write: if isAdmin() || (
+        isSignedIn() &&
+        firestore.get(/databases/(default)/documents/bookings/$(bookingId)).data.customerId == request.auth.uid
+      );
+    }
+  }
+}

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Customer — TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/public.css">
+</head>
+<body>
+  <header id="navbar-root"></header>
+
+  <main class="section">
+    <div class="container" style="max-width:520px;">
+      <div class="card card-static">
+        <div class="card-body" style="padding:var(--space-xl);">
+          <span class="section-subtitle">Akun Customer</span>
+          <h1 style="font-size:1.85rem; margin-bottom:0.4rem;" data-i18n="auth.registerTitle">Daftar Akun Customer</h1>
+          <p style="color:var(--color-muted-text); margin-bottom:1.5rem; font-size:0.94rem;" data-i18n="auth.registerSub">
+            Buat akun Customer untuk memesan kendaraan dan paket wisata.
+          </p>
+
+          <form id="registerForm" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="regName" data-i18n="auth.fullName">Nama Lengkap</label>
+              <input type="text" id="regName" class="form-control" required placeholder="Nama lengkap Anda">
+              <div class="form-error">Nama lengkap wajib diisi.</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="regEmail" data-i18n="auth.email">Email</label>
+              <input type="email" id="regEmail" class="form-control" required placeholder="email@contoh.com">
+              <div class="form-error">Masukkan alamat email yang valid.</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="regPhone" data-i18n="auth.phone">Nomor Telepon / WhatsApp</label>
+              <input type="tel" id="regPhone" class="form-control" required placeholder="0812xxxxxxxx">
+              <div class="form-error">Nomor telepon wajib diisi.</div>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label class="form-label" for="regPassword" data-i18n="auth.password">Password</label>
+                <input type="password" id="regPassword" class="form-control" required minlength="6" placeholder="Min. 6 karakter">
+                <div class="form-error">Minimal 6 karakter.</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="regConfirm" data-i18n="auth.confirmPassword">Konfirmasi Password</label>
+                <input type="password" id="regConfirm" class="form-control" required minlength="6" placeholder="Ulangi password">
+                <div class="form-error">Konfirmasi password harus sama.</div>
+              </div>
+            </div>
+
+            <button type="submit" id="regSubmitBtn" class="btn btn-gold btn-lg" style="width:100%;" data-i18n="auth.registerBtn">
+              Daftar Sekarang
+            </button>
+          </form>
+
+          <p style="text-align:center; margin-top:1.35rem; font-size:0.9rem; color:var(--color-muted-text);">
+            <span data-i18n="auth.haveAccount">Sudah punya akun?</span>
+            <a href="login.html" style="color:var(--color-primary); font-weight:700;" data-i18n="nav.login">Masuk</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from '../js/utils/public-init.js';
+    import { showToast } from '../js/components/toast.js';
+    import { registerCustomer } from '../js/services/auth-service.js';
+
+    initPublicPage('', '../');
+
+    const form = document.getElementById('registerForm');
+    const submitBtn = document.getElementById('regSubmitBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nameEl = document.getElementById('regName');
+      const emailEl = document.getElementById('regEmail');
+      const phoneEl = document.getElementById('regPhone');
+      const passEl = document.getElementById('regPassword');
+      const confirmEl = document.getElementById('regConfirm');
+
+      const checks = [
+        [nameEl, nameEl.value.trim().length >= 2],
+        [emailEl, emailEl.checkValidity() && emailEl.value.trim() !== ''],
+        [phoneEl, phoneEl.value.trim().length >= 8],
+        [passEl, passEl.value.length >= 6],
+        [confirmEl, confirmEl.value === passEl.value && confirmEl.value.length >= 6]
+      ];
+
+      let allOk = true;
+      for (const [el, ok] of checks) {
+        el.closest('.form-group').classList.toggle('has-error', !ok);
+        if (!ok) allOk = false;
+      }
+      if (!allOk) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mendaftarkan...';
+
+      try {
+        await registerCustomer({
+          nama: nameEl.value.trim(),
+          email: emailEl.value.trim(),
+          phone: phoneEl.value.trim(),
+          password: passEl.value
+        });
+        showToast('Pendaftaran berhasil! Mengalihkan ke Dashboard Customer...', 'success');
+        window.location.href = '../customer/index.html';
+      } catch (err) {
+        showToast(err.message || 'Gagal mendaftar.', 'error');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Daftar Sekarang';
+      }
+    });
+  </script>
+</body>
+</html>

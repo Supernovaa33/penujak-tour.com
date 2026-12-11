@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tentang Kami — TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body>
+  <header id="navbar-root"></header>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 data-i18n="nav.about">Tentang Kami</h1>
+      <p>Profil perusahaan, sejarah, visi & misi, serta keunggulan layanan TOUR PENUJAK di Lombok Tengah.</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <!-- Profil & Sejarah -->
+      <div class="grid grid-2 reveal" style="align-items:center; gap:var(--space-2xl); margin-bottom:var(--space-3xl);">
+        <div>
+          <span class="section-subtitle">Profil & Sejarah Singkat</span>
+          <h2 class="section-title">Lahir dari Penujak untuk Menyambut Dunia di Lombok</h2>
+          <p style="margin-bottom:1rem; color:var(--color-muted-text);">
+            Berdiri di Desa Penujak, Kecamatan Praya Barat, Lombok Tengah — kawasan yang dikenal sebagai gerbang menuju
+            Bandara Internasional Lombok (LOP) sekaligus sentra kerajinan gerabah tradisional Sasak — TOUR PENUJAK
+            dibangun untuk menjawab kebutuhan transportasi dan wisata yang aman, transparan, serta berkelas.
+          </p>
+          <p style="color:var(--color-muted-text);">
+            Seluruh penyewaan kendaraan kami wajib disertai driver lokal berpengalaman tanpa sistem lepas kunci,
+            sehingga tamu dapat menikmati pesona Mandalika, Sembalun, hingga kepulauan Gili tanpa kekhawatiran rute
+            maupun kondisi kendaraan.
+          </p>
+        </div>
+        <div class="card card-static">
+          <div class="card-img-wrap" style="height:350px;">
+            <img src="https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1000&q=80"
+              alt="Lombok Landscape">
+          </div>
+        </div>
+      </div>
+
+      <!-- Visi & Misi -->
+      <div class="grid grid-2 reveal" style="margin-bottom:var(--space-3xl);">
+        <div class="card card-static">
+          <div class="card-body">
+            <div class="feature-icon">&#127775;</div>
+            <h3 class="card-title">Visi Kami</h3>
+            <p class="card-text">Menjadi platform travel, tour, dan vehicle rental terbaik di Nusa Tenggara Barat yang
+              dikenal akan keselamatan perjalanan, kehangatan keramahan Sasak, dan teknologi operasional modern.</p>
+          </div>
+        </div>
+        <div class="card card-static">
+          <div class="card-body">
+            <div class="feature-icon">&#129517;</div>
+            <h3 class="card-title">Misi Kami</h3>
+            <p class="card-text">Menghadirkan armada terawat dengan driver profesional terverifikasi, proses booking
+              yang tervalidasi rapi tanpa bentrok jadwal, serta pemberdayaan pariwisata lokal Penujak dan Lombok Tengah.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keunggulan Pelayanan & Lokasi -->
+      <div class="card card-static reveal">
+        <div class="card-body">
+          <div class="grid grid-2" style="align-items:center; gap:var(--space-xl);">
+            <div>
+              <span class="section-subtitle">Lokasi Operasional</span>
+              <h3 class="card-title" style="font-size:1.6rem;">Penujak, Praya Barat, Lombok Tengah</h3>
+              <p class="card-text" id="aboutAddress">Penujak, Praya Barat, Lombok Tengah, Nusa Tenggara Barat, Indonesia
+              </p>
+              <a href="contact.html" class="btn btn-primary">Hubungi Tim Kami</a>
+            </div>
+            <iframe title="Peta Lokasi TOUR PENUJAK"
+              src="https://www.google.com/maps?q=Penujak,Praya+Barat,Lombok+Tengah&output=embed" width="100%"
+              height="260" style="border:0; border-radius:14px;" loading="lazy">
+            </iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from './js/utils/public-init.js';
+    import { getSiteSettings } from './js/services/site-settings.js';
+
+    initPublicPage('about');
+    getSiteSettings().then((s) => {
+      const addrEl = document.getElementById('aboutAddress');
+      if (addrEl && s.address) addrEl.textContent = s.address;
+    });
+  </script>
+</body>
+
+</html>

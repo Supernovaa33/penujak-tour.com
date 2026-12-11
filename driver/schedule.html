@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jadwal — Driver TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/driver.css">
+</head>
+<body class="theme-driver">
+  <div class="dash-layout">
+    <aside id="dashSidebar" class="dash-sidebar"></aside>
+    <div class="dash-main">
+      <header id="dashTopbar" class="dash-topbar"></header>
+      <main id="driverMain" class="dash-content"><div class="empty-state"><h3>Memuat Jadwal...</h3></div></main>
+    </div>
+  </div>
+  <script type="module">
+    import { initDriverPage } from '../js/dashboard/driver.js';
+    initDriverPage('schedule');
+  </script>
+</body>
+</html>

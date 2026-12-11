@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Kendaraan — TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body>
+  <header id="navbar-root"></header>
+
+  <main class="section">
+    <div class="container" id="vehicleDetailContainer">
+      <div class="empty-state">
+        <div class="empty-state-icon">&#128663;</div>
+        <h3 data-i18n="common.loading">Memuat detail kendaraan...</h3>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from './js/utils/public-init.js';
+    import { fetchDocumentById, formatIDR } from './js/services/catalog.js';
+    import { isFirebaseConfigured } from './js/firebase/config.js';
+
+    initPublicPage('rental');
+
+    const container = document.getElementById('vehicleDetailContainer');
+    const vehicleId = new URLSearchParams(window.location.search).get('id');
+
+    async function loadDetail() {
+      if (!vehicleId || !isFirebaseConfigured()) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">&#128663;</div>
+            <h3>Kendaraan Tidak Ditemukan</h3>
+            <p style="margin-bottom:1.25rem;">Silakan pilih kendaraan melalui katalog rental atau pastikan Firebase sudah dikonfigurasi.</p>
+            <a href="rental.html" class="btn btn-primary">Kembali ke Katalog Rental</a>
+          </div>
+        `;
+        return;
+      }
+
+      try {
+        const v = await fetchDocumentById('vehicles', vehicleId);
+        if (!v) {
+          container.innerHTML = `<div class="empty-state"><h3>Data kendaraan tidak ditemukan.</h3><a href="rental.html" class="btn btn-primary" style="margin-top:1rem;">Kembali</a></div>`;
+          return;
+        }
+
+        const facilitiesList = Array.isArray(v.facilities)
+          ? v.facilities
+          : String(v.facilities || 'AC Dingin, Driver Lokal, Bersih & Terawat').split(',');
+
+        container.innerHTML = `
+          <div style="margin-bottom:1.5rem;">
+            <a href="rental.html" class="btn btn-outline btn-sm">&larr; Kembali ke Katalog</a>
+          </div>
+          <div class="grid grid-2" style="align-items:start; gap:var(--space-2xl);">
+            <div class="card card-static">
+              <div class="card-img-wrap" style="height:400px;">
+                <img src="${v.imageUrl || 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=80'}" alt="${v.name}">
+                <span class="card-badge">Termasuk Driver Resmi</span>
+              </div>
+            </div>
+
+            <div class="card card-static">
+              <div class="card-body">
+                <span class="badge ${v.isAvailable ? 'badge-success' : 'badge-warning'}" style="align-self:flex-start; margin-bottom:0.75rem;">
+                  ${v.isAvailable ? 'Tersedia untuk Dipesan' : 'Sedang Terjadwal'}
+                </span>
+                <h1 style="font-size:2.1rem; margin-bottom:0.5rem;">${v.name}</h1>
+                <div class="price-tag" style="font-size:1.6rem; margin-bottom:1.25rem;">
+                  ${formatIDR(v.pricePerDay)} <small>/ hari</small>
+                </div>
+                <p style="color:var(--color-muted-text); margin-bottom:1.25rem;">
+                  ${v.description || 'Unit kendaraan terawat yang dioperasikan langsung oleh driver profesional TOUR PENUJAK.'}
+                </p>
+
+                <div class="notice-banner" style="margin-bottom:1.25rem;">
+                  <span>&#128737;&#65039;</span>
+                  <div>Sistem rental wajib menggunakan Driver (tidak tersedia lepas kunci).</div>
+                </div>
+
+                <ul style="display:grid; gap:0.6rem; margin-bottom:1.5rem; font-size:0.95rem;">
+                  <li><strong>Jenis:</strong> ${v.type === 'motorcycle' ? 'Motor' : 'Mobil'}</li>
+                  <li><strong>Kapasitas:</strong> ${v.capacity || '-'} Penumpang</li>
+                  <li><strong>Fasilitas:</strong> ${facilitiesList.map((f) => `<span class="badge badge-gold" style="margin:0.15rem;">${f.trim()}</span>`).join(' ')}</li>
+                </ul>
+
+                <a href="auth/login.html?redirect=booking&vehicleId=${vehicleId}" class="btn btn-gold btn-lg" style="width:100%;">
+                  Booking Kendaraan Ini
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+      } catch {
+        container.innerHTML = `<div class="empty-state"><h3>Gagal memuat detail kendaraan.</h3></div>`;
+      }
+    }
+
+    loadDetail();
+  </script>
+</body>
+
+</html>

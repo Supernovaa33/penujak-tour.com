@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riwayat Booking — Customer TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/customer.css">
+</head>
+<body class="theme-customer">
+  <div class="dash-layout">
+    <aside id="dashSidebar" class="dash-sidebar"></aside>
+    <div class="dash-main">
+      <header id="dashTopbar" class="dash-topbar"></header>
+      <main id="customerMain" class="dash-content"><div class="empty-state"><h3>Memuat Riwayat Booking...</h3></div></main>
+    </div>
+  </div>
+  <script type="module">
+    import { initCustomerPage } from '../js/dashboard/customer.js';
+    initCustomerPage('my-bookings');
+  </script>
+</body>
+</html>

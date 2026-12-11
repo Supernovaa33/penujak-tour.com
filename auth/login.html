@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk â€” TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/public.css">
+</head>
+<body>
+  <header id="navbar-root"></header>
+
+  <main class="section">
+    <div class="container" style="max-width:480px;">
+      <div class="card card-static">
+        <div class="card-body" style="padding:var(--space-xl);">
+          <span class="section-subtitle">Portal Akun</span>
+          <h1 style="font-size:1.85rem; margin-bottom:0.4rem;" data-i18n="auth.loginTitle">Masuk ke Akun Anda</h1>
+          <p style="color:var(--color-muted-text); margin-bottom:1.5rem; font-size:0.94rem;" data-i18n="auth.loginSub">
+            Kelola pesanan, perjalanan, dan komunikasi Anda di TOUR PENUJAK.
+          </p>
+
+          <form id="loginForm" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="loginEmail" data-i18n="auth.email">Email</label>
+              <input type="email" id="loginEmail" class="form-control" required placeholder="email@contoh.com">
+              <div class="form-error">Masukkan email yang valid.</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="loginPassword" data-i18n="auth.password">Password</label>
+              <input type="password" id="loginPassword" class="form-control" required minlength="6" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢">
+              <div class="form-error">Password minimal 6 karakter.</div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; margin-bottom:1.25rem;">
+              <a href="forgot-password.html" style="font-size:0.86rem; color:var(--color-primary); font-weight:600;" data-i18n="auth.forgotLink">
+                Lupa password?
+              </a>
+            </div>
+
+            <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg" style="width:100%;" data-i18n="auth.loginBtn">
+              Masuk
+            </button>
+          </form>
+
+          <p style="text-align:center; margin-top:1.35rem; font-size:0.9rem; color:var(--color-muted-text);">
+            <span data-i18n="auth.noAccount">Belum punya akun?</span>
+            <a href="register.html" style="color:var(--color-primary); font-weight:700;" data-i18n="nav.register">Daftar</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from '../js/utils/public-init.js';
+    import { showToast } from '../js/components/toast.js';
+    import { getDashboardPathForRole, loginUser } from '../js/services/auth-service.js';
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
+    import { auth, isFirebaseConfigured } from '../js/firebase/config.js';
+    import { getUserProfile } from '../js/services/auth-service.js';
+
+    initPublicPage('', '../');
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('error') === 'inactive') {
+      showToast('Akun Anda dinonaktifkan oleh Admin.', 'error');
+    }
+
+    if (isFirebaseConfigured()) {
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) return;
+        try {
+          const [tokenRes, profile] = await Promise.all([
+            user.getIdTokenResult(),
+            getUserProfile(user.uid)
+          ]);
+          if (profile && profile.status !== 'inactive') {
+            const role = tokenRes.claims?.role || profile.role || 'customer';
+            const vehicleId = params.get('vehicleId');
+            if (role === 'customer' && params.get('redirect') === 'booking' && vehicleId) {
+              window.location.replace(`../customer/booking.html?vehicleId=${encodeURIComponent(vehicleId)}`);
+              return;
+            }
+            window.location.replace(getDashboardPathForRole(role, '../'));
+          }
+        } catch {
+          // Stay on login page
+        }
+      });
+    }
+
+    const form = document.getElementById('loginForm');
+    const submitBtn = document.getElementById('loginSubmitBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const emailEl = document.getElementById('loginEmail');
+      const passEl = document.getElementById('loginPassword');
+
+      const validEmail = emailEl.checkValidity() && emailEl.value.trim() !== '';
+      const validPass = passEl.value.length >= 6;
+      emailEl.closest('.form-group').classList.toggle('has-error', !validEmail);
+      passEl.closest('.form-group').classList.toggle('has-error', !validPass);
+
+      if (!validEmail || !validPass) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Memproses...';
+
+      try {
+        const { role } = await loginUser(emailEl.value.trim(), passEl.value);
+        showToast('Login berhasil! Mengalihkan ke dashboard...', 'success');
+        const vehicleId = params.get('vehicleId');
+        if (role === 'customer' && params.get('redirect') === 'booking' && vehicleId) {
+          window.location.href = `../customer/booking.html?vehicleId=${encodeURIComponent(vehicleId)}`;
+          return;
+        }
+        window.location.href = getDashboardPathForRole(role, '../');
+      } catch (err) {
+        showToast(err.message || 'Gagal login. Periksa email dan password Anda.', 'error');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Masuk';
+      }
+    });
+  </script>
+</body>
+</html>

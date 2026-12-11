@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paket Wisata Lombok — TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body>
+  <header id="navbar-root"></header>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 data-i18n="nav.packages">Paket Wisata Lombok</h1>
+      <p>Pilihan paket wisata terencana dengan driver lokal, kendaraan nyaman, dan rute terbaik.</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <div id="packagesGrid" class="grid grid-3"></div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from './js/utils/public-init.js';
+    import { openModal } from './js/components/modal.js';
+    import {
+      fetchCollection,
+      formatIDR,
+      renderEmptyState,
+      renderSkeletonCards
+    } from './js/services/catalog.js';
+
+    initPublicPage('packages');
+    const grid = document.getElementById('packagesGrid');
+    renderSkeletonCards(grid, 6);
+
+    let packageList = [];
+
+    async function loadPackages() {
+      try {
+        const res = await fetchCollection('tourPackages', { whereField: 'isActive', whereValue: true });
+        if (!res.configured) {
+          renderEmptyState(grid, '&#127796;', 'Menunggu Konfigurasi Firebase', 'Lengkapi js/firebase/config.js dan tambahkan paket wisata melalui Admin Dashboard.');
+          return;
+        }
+        packageList = res.items;
+        if (!packageList.length) {
+          renderEmptyState(grid, '&#127796;', 'Belum Ada Paket Wisata', 'Admin belum menambahkan paket wisata ke Firestore.');
+          return;
+        }
+        grid.innerHTML = packageList.map((pkg, idx) => `
+          <article class="card">
+            <div class="card-img-wrap">
+              <img src="${pkg.imageUrl || 'https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=800&q=80'}" alt="${pkg.title}">
+              <span class="card-badge">${pkg.duration || '1 Hari'}</span>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">${pkg.title}</h3>
+              <p class="card-text">${pkg.summary || pkg.itinerary || ''}</p>
+              <div class="card-footer">
+                <div class="price-tag">${formatIDR(pkg.price)}</div>
+                <div style="display:flex; gap:0.45rem;">
+                  <button type="button" class="btn btn-outline btn-sm view-pkg-btn" data-index="${idx}">Itinerary</button>
+                  <a href="auth/login.html?redirect=package&packageId=${pkg.id}" class="btn btn-primary btn-sm">Pesan</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        `).join('');
+
+        grid.querySelectorAll('.view-pkg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pkg = packageList[Number(btn.dataset.index)];
+            const facilities = Array.isArray(pkg.facilities)
+              ? pkg.facilities.join(', ')
+              : (pkg.facilities || 'Transportasi + Driver, BBM, Parkir');
+
+            openModal({
+              title: pkg.title,
+              bodyHtml: `
+                <p style="margin-bottom:0.75rem;"><strong>Durasi:</strong> ${pkg.duration || '-'}</p>
+                <p style="margin-bottom:0.75rem;"><strong>Harga:</strong> ${formatIDR(pkg.price)}</p>
+                <p style="margin-bottom:0.75rem;"><strong>Fasilitas:</strong> ${facilities}</p>
+                <div style="background:var(--color-cream); padding:1rem; border-radius:12px;">
+                  <strong style="display:block; margin-bottom:0.4rem;">Itinerary Perjalanan:</strong>
+                  <p style="white-space:pre-line; font-size:0.93rem; color:var(--color-dark-text);">${pkg.itinerary || pkg.summary || 'Hubungi tim kami untuk detail itinerary lengkap.'}</p>
+                </div>
+              `,
+              footerHtml: `<a href="auth/login.html?redirect=package&packageId=${pkg.id}" class="btn btn-gold">Booking Paket Ini</a>`
+            });
+          });
+        });
+      } catch {
+        renderEmptyState(grid, '&#9888;&#65039;', 'Gagal Memuat Paket Wisata', 'Terjadi kendala saat mengambil data paket wisata.');
+      }
+    }
+
+    loadPackages();
+  </script>
+</body>
+
+</html>

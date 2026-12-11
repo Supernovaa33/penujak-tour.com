@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Custom Trip â€” TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body>
+  <header id="navbar-root"></header>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 data-i18n="nav.customTrip">Custom Trip</h1>
+      <p>Rancang perjalanan eksklusif sesuai jadwal, destinasi, dan jumlah peserta Anda di Lombok.</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container" style="max-width:780px;">
+      <div class="card card-static">
+        <div class="card-body" style="padding:var(--space-xl);">
+          <span class="section-subtitle">Permintaan Khusus</span>
+          <h2 style="margin-bottom:0.4rem;">Formulir Custom Trip Lombok</h2>
+          <p style="color:var(--color-muted-text); margin-bottom:var(--space-lg);">
+            Permintaan Anda akan masuk langsung ke Admin Panel TOUR PENUJAK untuk ditinjau dan diberikan penawaran
+            terbaik.
+          </p>
+
+          <form id="customTripForm" novalidate>
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label class="form-label" for="ctName">Nama Lengkap *</label>
+                <input type="text" id="ctName" class="form-control" required placeholder="Nama Anda">
+                <div class="form-error">Nama wajib diisi.</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="ctPhone">Nomor WhatsApp / Telepon *</label>
+                <input type="tel" id="ctPhone" class="form-control" required placeholder="0812xxxxxxxx">
+                <div class="form-error">Nomor kontak wajib diisi.</div>
+              </div>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label class="form-label" for="ctDate">Tanggal Perjalanan *</label>
+                <input type="date" id="ctDate" class="form-control" required>
+                <div class="form-error">Tanggal perjalanan wajib dipilih.</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="ctParticipants">Jumlah Peserta *</label>
+                <input type="number" id="ctParticipants" class="form-control" min="1" value="2" required>
+                <div class="form-error">Minimal 1 peserta.</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ctDestination">Destinasi Tujuan *</label>
+              <input type="text" id="ctDestination" class="form-control" required
+                placeholder="Contoh: Mandalika, Desa Sade, Pantai Tanjung Aan">
+              <div class="form-error">Destinasi tujuan wajib diisi.</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ctPickup">Lokasi Penjemputan *</label>
+              <input type="text" id="ctPickup" class="form-control" required
+                placeholder="Contoh: Bandara Internasional Lombok (LOP) / Hotel Senggigi">
+              <div class="form-error">Lokasi penjemputan wajib diisi.</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ctSpecial">Permintaan Khusus (Kendaraan / Driver / Fasilitas)</label>
+              <input type="text" id="ctSpecial" class="form-control"
+                placeholder="Contoh: Innova Reborn, Driver berbahasa Inggris, Baby seat">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ctNotes">Catatan Tambahan</label>
+              <textarea id="ctNotes" class="form-control" rows="4"
+                placeholder="Detail jadwal penerbangan atau preferensi rute..."></textarea>
+            </div>
+
+            <button type="submit" id="ctSubmitBtn" class="btn btn-gold btn-lg" style="width:100%;">
+              Kirim Permintaan Custom Trip
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from './js/utils/public-init.js';
+    import { showToast } from './js/components/toast.js';
+    import { collection, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
+    import { db, isFirebaseConfigured } from './js/firebase/config.js';
+
+    initPublicPage('custom-trip');
+
+    const form = document.getElementById('customTripForm');
+    const submitBtn = document.getElementById('ctSubmitBtn');
+    const dateInput = document.getElementById('ctDate');
+    dateInput.min = new Date().toISOString().split('T')[0];
+
+    function validateField(input) {
+      const group = input.closest('.form-group');
+      const valid = input.checkValidity() && input.value.trim() !== '';
+      if (group) group.classList.toggle('has-error', !valid);
+      return valid;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const requiredFields = ['ctName', 'ctPhone', 'ctDate', 'ctParticipants', 'ctDestination', 'ctPickup']
+        .map((id) => document.getElementById(id));
+
+      const allValid = requiredFields.every((el) => validateField(el));
+      if (!allValid) {
+        showToast('Mohon lengkapi seluruh kolom wajib dengan benar.', 'error');
+        return;
+      }
+
+      if (!isFirebaseConfigured()) {
+        showToast('Konfigurasi Firebase belum dilengkapi di js/firebase/config.js.', 'error');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mengirim Permintaan...';
+
+      try {
+        await addDoc(collection(db, 'customTrips'), {
+          name: document.getElementById('ctName').value.trim(),
+          phone: document.getElementById('ctPhone').value.trim(),
+          travelDate: document.getElementById('ctDate').value,
+          participants: Number(document.getElementById('ctParticipants').value),
+          destination: document.getElementById('ctDestination').value.trim(),
+          pickupLocation: document.getElementById('ctPickup').value.trim(),
+          specialRequest: document.getElementById('ctSpecial').value.trim(),
+          notes: document.getElementById('ctNotes').value.trim(),
+          status: 'PENDING_REVIEW',
+          createdAt: serverTimestamp()
+        });
+        showToast('Permintaan Custom Trip berhasil dikirim! Tim kami akan segera menghubungi Anda.', 'success');
+        form.reset();
+      } catch (err) {
+        showToast('Gagal mengirim permintaan: ' + err.message, 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Kirim Permintaan Custom Trip';
+      }
+    });
+  </script>
+</body>
+
+</html>

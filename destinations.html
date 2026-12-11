@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Destinasi Wisata Lombok — TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body>
+  <header id="navbar-root"></header>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 data-i18n="nav.destinations">Destinasi Wisata Lombok</h1>
+      <p>Jelajahi pantai tropis, bukit savana, desa adat Sasak, hingga air terjun eksotis di Lombok.</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <div id="destinationsGrid" class="grid grid-3"></div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from './js/utils/public-init.js';
+    import { fetchCollection, renderEmptyState, renderSkeletonCards } from './js/services/catalog.js';
+
+    initPublicPage('destinations');
+    const grid = document.getElementById('destinationsGrid');
+    renderSkeletonCards(grid, 6);
+
+    async function loadDestinations() {
+      try {
+        const res = await fetchCollection('destinations');
+        if (!res.configured) {
+          renderEmptyState(grid, '&#127965;', 'Menunggu Konfigurasi Firebase', 'Lengkapi js/firebase/config.js dan tambahkan destinasi melalui Admin Dashboard.');
+          return;
+        }
+        if (!res.items.length) {
+          renderEmptyState(grid, '&#127965;', 'Belum Ada Destinasi', 'Admin belum menambahkan data destinasi wisata ke Firestore.');
+          return;
+        }
+        grid.innerHTML = res.items.map((d) => `
+          <article class="card">
+            <div class="card-img-wrap">
+              <img src="${d.imageUrl || 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80'}" alt="${d.name}">
+              <span class="card-badge">${d.location || 'Lombok, NTB'}</span>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">${d.name}</h3>
+              <p class="card-text">${d.description || ''}</p>
+              <div class="card-footer">
+                <a href="${d.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((d.name || '') + ' Lombok')}`}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+                  Buka Google Maps
+                </a>
+                <a href="custom-trip.html" class="btn btn-primary btn-sm">Kunjungi</a>
+              </div>
+            </div>
+          </article>
+        `).join('');
+      } catch {
+        renderEmptyState(grid, '&#9888;&#65039;', 'Gagal Memuat Destinasi', 'Terjadi kendala saat mengambil data destinasi dari Firestore.');
+      }
+    }
+
+    loadDestinations();
+  </script>
+</body>
+
+</html>

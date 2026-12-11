@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Galeri — TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body>
+  <header id="navbar-root"></header>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 data-i18n="nav.gallery">Galeri Perjalanan</h1>
+      <p>Dokumentasi momen wisata, armada, dan destinasi bersama TOUR PENUJAK.</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <div id="galleryGrid" class="grid grid-3"></div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from './js/utils/public-init.js';
+    import { openModal } from './js/components/modal.js';
+    import { fetchCollection, renderEmptyState, renderSkeletonCards } from './js/services/catalog.js';
+
+    initPublicPage('gallery');
+    const grid = document.getElementById('galleryGrid');
+    renderSkeletonCards(grid, 6);
+
+    async function loadGallery() {
+      try {
+        const res = await fetchCollection('gallery');
+        if (!res.configured) {
+          renderEmptyState(grid, '&#128247;', 'Menunggu Konfigurasi Firebase', 'Lengkapi js/firebase/config.js untuk menampilkan foto galeri dari Firestore.');
+          return;
+        }
+        if (!res.items.length) {
+          renderEmptyState(grid, '&#128247;', 'Belum Ada Foto Galeri', 'Admin belum mengunggah dokumentasi ke galeri.');
+          return;
+        }
+
+        grid.innerHTML = res.items.map((g, i) => `
+          <article class="card gallery-card" data-idx="${i}">
+            <div class="card-img-wrap" style="height:260px;">
+              <img src="${g.imageUrl}" alt="${g.title || 'Galeri TOUR PENUJAK'}">
+              ${g.category ? `<span class="card-badge">${g.category}</span>` : ''}
+            </div>
+            ${g.title ? `<div class="gallery-caption"><h3 class="card-title" style="font-size:1.05rem;">${g.title}</h3></div>` : ''}
+          </article>
+        `).join('');
+
+        grid.querySelectorAll('.gallery-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const g = res.items[Number(card.dataset.idx)];
+            openModal({
+              title: g.title || 'Galeri TOUR PENUJAK',
+              bodyHtml: `
+                <img src="${g.imageUrl}" alt="${g.title || 'Galeri'}" style="width:100%; border-radius:12px; margin-bottom:0.75rem;">
+                ${g.caption ? `<p style="color:var(--color-muted-text);">${g.caption}</p>` : ''}
+              `
+            });
+          });
+        });
+      } catch {
+        renderEmptyState(grid, '&#9888;&#65039;', 'Gagal Memuat Galeri', 'Terjadi kendala saat mengambil data galeri.');
+      }
+    }
+
+    loadGallery();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,12 @@
+/* ==========================================================================
+   TOUR PENUJAK — Admin Dashboard Theme
+   ========================================================================== */
+@import url('./dashboard-shared.css');
+
+.theme-admin .dash-sidebar {
+  background: linear-gradient(180deg, #0D3024 0%, #143A2F 100%);
+}
+
+.theme-admin .stat-card {
+  border-top: 3px solid var(--color-primary);
+}

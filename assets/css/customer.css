@@ -1,0 +1,30 @@
+/* ==========================================================================
+   TOUR PENUJAK — Customer Dashboard Theme
+   ========================================================================== */
+@import url('./dashboard-shared.css');
+
+.theme-customer .dash-sidebar {
+  background: linear-gradient(180deg, #173D35 0%, #22574C 100%);
+}
+
+.theme-customer .welcome-banner {
+  background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
+  color: var(--color-white);
+  border-radius: var(--radius-xl);
+  padding: var(--space-xl);
+  margin-bottom: var(--space-xl);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+}
+
+.theme-customer .welcome-banner h2 {
+  color: var(--color-white);
+  margin-bottom: 0.35rem;
+}
+
+.theme-customer .welcome-banner p {
+  color: rgba(255, 255, 255, 0.84);
+}

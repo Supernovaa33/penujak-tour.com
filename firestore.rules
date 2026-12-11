@@ -1,0 +1,226 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isSignedIn() && userDoc().status != 'inactive';
+    }
+
+    function isAdmin() {
+      return isActiveUser() && (
+        request.auth.token.role == 'admin' ||
+        userDoc().role == 'admin'
+      );
+    }
+
+    function isDriver() {
+      return isActiveUser() && (
+        request.auth.token.role == 'driver' ||
+        userDoc().role == 'driver'
+      );
+    }
+
+    function isCustomer() {
+      return isActiveUser() && (
+        request.auth.token.role == 'customer' ||
+        userDoc().role == 'customer'
+      );
+    }
+
+    // Users Collection: registrasi publik hanya role customer & active; user tidak bisa mengubah role/status sendiri
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == 'customer'
+        && request.resource.data.status == 'active';
+      allow update: if isAdmin() || (
+        isActiveUser()
+        && request.auth.uid == userId
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.status == resource.data.status
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Drivers Collection
+    match /drivers/{driverId} {
+      allow read: if isSignedIn() && (isAdmin() || request.auth.uid == driverId || isCustomer());
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isDriver()
+        && request.auth.uid == driverId
+        && request.resource.data.accountStatus == resource.data.accountStatus
+        && request.resource.data.totalEarnings == resource.data.totalEarnings
+        && request.resource.data.completedTrips == resource.data.completedTrips
+      );
+    }
+
+    // Katalog Publik (Vehicles, Destinations, Tour Packages, Gallery, Testimonials, Site Settings)
+    match /vehicles/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /destinations/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /tourPackages/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /gallery/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /galleries/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /testimonials/{id} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create: if isCustomer() && request.resource.data.isPublished == false;
+      allow update, delete: if isAdmin();
+    }
+
+    match /siteSettings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /websiteSettings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Custom Trips (formulir publik -> hanya bisa dibuat; dibaca/dikelola oleh Admin)
+    match /customTrips/{id} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Bookings
+    match /bookings/{bookingId} {
+      allow read: if isActiveUser() && (
+        isAdmin() ||
+        resource.data.customerId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid
+      );
+
+      allow create: if isCustomer()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'PENDING_APPROVAL'
+        && request.resource.data.paymentStatus == 'UNPAID'
+        && request.resource.data.driverId == null;
+
+      allow update: if isAdmin()
+        || (
+          isDriver()
+          && resource.data.driverId == request.auth.uid
+          && request.resource.data.driverId == resource.data.driverId
+          && request.resource.data.customerId == resource.data.customerId
+          && request.resource.data.finalPrice == resource.data.finalPrice
+        )
+        || (
+          isCustomer()
+          && resource.data.customerId == request.auth.uid
+          && request.resource.data.driverId == resource.data.driverId
+          && request.resource.data.finalPrice == resource.data.finalPrice
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // Payments
+    match /payments/{paymentId} {
+      allow read: if isActiveUser() && (isAdmin() || resource.data.customerId == request.auth.uid);
+      allow create: if isCustomer()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'WAITING_VERIFICATION';
+      allow update, delete: if isAdmin();
+    }
+
+    // Chats & Messages (terhubung dengan bookingId)
+    match /chats/{chatId} {
+      allow read: if isActiveUser() && (
+        isAdmin() ||
+        request.auth.uid in resource.data.participants ||
+        resource.data.customerId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid
+      );
+      allow create: if isActiveUser() && (
+        isAdmin() ||
+        request.resource.data.customerId == request.auth.uid
+      );
+      allow update: if isActiveUser() && (
+        isAdmin() ||
+        request.auth.uid in resource.data.participants ||
+        resource.data.customerId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow read: if isActiveUser() && (
+        isAdmin() ||
+        request.auth.uid in get(/databases/$(database)/documents/chats/$(resource.data.chatId)).data.participants
+      );
+      allow create: if isActiveUser()
+        && request.resource.data.senderId == request.auth.uid
+        && (
+          isAdmin() ||
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(request.resource.data.chatId)).data.participants
+        );
+      allow update, delete: if isAdmin();
+    }
+
+    // Notifications
+    match /notifications/{notifId} {
+      allow read: if isActiveUser() && (
+        isAdmin() ||
+        resource.data.userId == request.auth.uid
+      );
+      allow create: if isActiveUser() || request.resource.data.type == 'CONTACT_MESSAGE';
+      allow update: if isActiveUser() && (
+        isAdmin() ||
+        resource.data.userId == request.auth.uid
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Reviews & Transactions
+    match /reviews/{reviewId} {
+      allow read: if isActiveUser() && (
+        isAdmin() ||
+        resource.data.customerId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid
+      );
+      allow create: if isCustomer() && request.resource.data.customerId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /transactions/{txId} {
+      allow read: if isActiveUser() && (
+        isAdmin() ||
+        resource.data.driverId == request.auth.uid ||
+        resource.data.customerId == request.auth.uid
+      );
+      allow create: if isAdmin() || isDriver();
+      allow update, delete: if isAdmin();
+    }
+  }
+}

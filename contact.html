@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kontak Kami â€” TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body>
+  <header id="navbar-root"></header>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 data-i18n="nav.contact">Kontak Kami</h1>
+      <p>Kunjungi kantor operasional kami di Penujak atau kirim pesan langsung kepada tim kami.</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <div class="grid grid-2" style="align-items:start; gap:var(--space-2xl);">
+        <div class="card card-static">
+          <div class="card-body">
+            <span class="section-subtitle">Informasi Bisnis</span>
+            <h2 style="margin-bottom:1rem;">Kantor TOUR PENUJAK</h2>
+            <ul style="display:grid; gap:0.8rem; margin-bottom:1.5rem;">
+              <li><strong>Alamat:</strong> <span id="contactAddress">Penujak, Praya Barat, Lombok Tengah, NTB</span>
+              </li>
+              <li><strong>WhatsApp:</strong> <span id="contactWa">+6281234567890</span></li>
+              <li><strong>Instagram:</strong> <span id="contactIg">@tourpenujak</span></li>
+              <li><strong>Email:</strong> <span id="contactEmail">info@tourpenujak.com</span></li>
+            </ul>
+            <iframe title="Lokasi Penujak, Praya Barat, Lombok Tengah"
+              src="https://www.google.com/maps?q=Penujak,Praya+Barat,Lombok+Tengah&output=embed" width="100%"
+              height="260" style="border:0; border-radius:14px;" loading="lazy">
+            </iframe>
+          </div>
+        </div>
+
+        <div class="card card-static">
+          <div class="card-body">
+            <span class="section-subtitle">Pesan Langsung</span>
+            <h2 style="margin-bottom:1rem;">Formulir Hubungi Kami</h2>
+            <form id="contactForm" novalidate>
+              <div class="form-group">
+                <label class="form-label" for="msgName">Nama Lengkap *</label>
+                <input type="text" id="msgName" class="form-control" required placeholder="Nama Anda">
+                <div class="form-error">Nama wajib diisi.</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="msgEmail">Email *</label>
+                <input type="email" id="msgEmail" class="form-control" required placeholder="email@contoh.com">
+                <div class="form-error">Format email tidak valid.</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="msgBody">Pesan *</label>
+                <textarea id="msgBody" class="form-control" rows="5" required
+                  placeholder="Tulis pertanyaan Anda..."></textarea>
+                <div class="form-error">Pesan wajib diisi.</div>
+              </div>
+              <button type="submit" id="msgSubmitBtn" class="btn btn-primary btn-lg" style="width:100%;">
+                Kirim Pesan
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from './js/utils/public-init.js';
+    import { getSiteSettings } from './js/services/site-settings.js';
+    import { showToast } from './js/components/toast.js';
+    import { collection, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
+    import { db, isFirebaseConfigured } from './js/firebase/config.js';
+
+    initPublicPage('contact');
+
+    getSiteSettings().then((s) => {
+      document.getElementById('contactAddress').textContent = s.address;
+      document.getElementById('contactWa').textContent = `+${s.whatsapp}`;
+      document.getElementById('contactIg').textContent = s.instagram;
+      document.getElementById('contactEmail').textContent = s.email;
+    });
+
+    const form = document.getElementById('contactForm');
+    const submitBtn = document.getElementById('msgSubmitBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inputs = ['msgName', 'msgEmail', 'msgBody'].map((id) => document.getElementById(id));
+      const allValid = inputs.every((el) => {
+        const ok = el.checkValidity() && el.value.trim() !== '';
+        el.closest('.form-group').classList.toggle('has-error', !ok);
+        return ok;
+      });
+
+      if (!allValid) {
+        showToast('Mohon isi semua kolom dengan benar.', 'error');
+        return;
+      }
+
+      if (!isFirebaseConfigured()) {
+        showToast('Konfigurasi Firebase belum dilengkapi di js/firebase/config.js.', 'error');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mengirim...';
+
+      try {
+        await addDoc(collection(db, 'notifications'), {
+          targetRole: 'ADMIN',
+          type: 'CONTACT_MESSAGE',
+          title: `Pesan Kontak dari ${document.getElementById('msgName').value.trim()}`,
+          senderEmail: document.getElementById('msgEmail').value.trim(),
+          message: document.getElementById('msgBody').value.trim(),
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+        showToast('Terima kasih! Pesan Anda telah dikirim ke Admin.', 'success');
+        form.reset();
+      } catch (err) {
+        showToast('Gagal mengirim pesan: ' + err.message, 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Kirim Pesan';
+      }
+    });
+  </script>
+</body>
+
+</html>

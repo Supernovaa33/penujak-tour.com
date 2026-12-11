@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Testimoni Pelanggan — TOUR PENUJAK</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body>
+  <header id="navbar-root"></header>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 data-i18n="nav.testimonials">Testimoni Pelanggan</h1>
+      <p>Ulasan terverifikasi dari pelanggan setelah menyelesaikan perjalanan bersama driver kami.</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <div id="testimonialsGrid" class="grid grid-3"></div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { initPublicPage } from './js/utils/public-init.js';
+    import { fetchCollection, renderEmptyState, renderSkeletonCards } from './js/services/catalog.js';
+
+    initPublicPage('testimonials');
+    const grid = document.getElementById('testimonialsGrid');
+    renderSkeletonCards(grid, 3);
+
+    async function loadTestimonials() {
+      try {
+        const res = await fetchCollection('testimonials', { whereField: 'isPublished', whereValue: true });
+        if (!res.configured) {
+          renderEmptyState(grid, '&#11088;', 'Menunggu Konfigurasi Firebase', 'Lengkapi js/firebase/config.js untuk menampilkan testimoni pelanggan.');
+          return;
+        }
+        if (!res.items.length) {
+          renderEmptyState(grid, '&#11088;', 'Belum Ada Testimoni', 'Ulasan pelanggan setelah perjalanan selesai akan tampil di sini.');
+          return;
+        }
+        grid.innerHTML = res.items.map((item) => `
+          <article class="card">
+            <div class="card-body">
+              <div style="color:var(--color-gold); font-size:1.1rem; margin-bottom:0.6rem;">
+                ${'&#9733;'.repeat(Math.min(5, Math.max(1, Number(item.rating || 5))))}
+              </div>
+              <p class="card-text">"${item.comment || ''}"</p>
+              <div style="padding-top:0.75rem; border-top:1px solid var(--color-border);">
+                <strong style="color:var(--color-primary-dark); display:block;">${item.customerName || 'Pelanggan'}</strong>
+                ${item.tripTitle ? `<small style="color:var(--color-muted-text);">${item.tripTitle}</small>` : ''}
+              </div>
+            </div>
+          </article>
+        `).join('');
+      } catch {
+        renderEmptyState(grid, '&#9888;&#65039;', 'Gagal Memuat Testimoni', 'Terjadi kendala saat mengambil data ulasan dari Firestore.');
+      }
+    }
+
+    loadTestimonials();
+  </script>
+</body>
+
+</html>
