@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,12 +8,15 @@
   <link rel="icon" type="image/svg+xml" href="../assets/images/logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/variables.css">
   <link rel="stylesheet" href="../assets/css/base.css">
   <link rel="stylesheet" href="../assets/css/components.css">
   <link rel="stylesheet" href="../assets/css/public.css">
 </head>
+
 <body>
   <header id="navbar-root"></header>
 
@@ -35,24 +39,28 @@
 
             <div class="form-group">
               <label class="form-label" for="loginPassword" data-i18n="auth.password">Password</label>
-              <input type="password" id="loginPassword" class="form-control" required minlength="6" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢">
+              <input type="password" id="loginPassword" class="form-control" required minlength="6"
+                placeholder="••••••••••">
               <div class="form-error">Password minimal 6 karakter.</div>
             </div>
 
             <div style="display:flex; justify-content:flex-end; margin-bottom:1.25rem;">
-              <a href="forgot-password.html" style="font-size:0.86rem; color:var(--color-primary); font-weight:600;" data-i18n="auth.forgotLink">
+              <a href="forgot-password.html" style="font-size:0.86rem; color:var(--color-primary); font-weight:600;"
+                data-i18n="auth.forgotLink">
                 Lupa password?
               </a>
             </div>
 
-            <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg" style="width:100%;" data-i18n="auth.loginBtn">
+            <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg" style="width:100%;"
+              data-i18n="auth.loginBtn">
               Masuk
             </button>
           </form>
 
           <p style="text-align:center; margin-top:1.35rem; font-size:0.9rem; color:var(--color-muted-text);">
             <span data-i18n="auth.noAccount">Belum punya akun?</span>
-            <a href="register.html" style="color:var(--color-primary); font-weight:700;" data-i18n="nav.register">Daftar</a>
+            <a href="register.html" style="color:var(--color-primary); font-weight:700;"
+              data-i18n="nav.register">Daftar</a>
           </p>
         </div>
       </div>
@@ -134,4 +142,5 @@
     });
   </script>
 </body>
+
 </html>
