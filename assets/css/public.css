@@ -60,6 +60,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
+  min-width: 0;
 }
 
 .brand-logo {
@@ -70,7 +71,7 @@
   font-size: 1.28rem;
   font-weight: 700;
   color: var(--color-primary-dark);
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .brand-logo img {
@@ -488,4 +489,91 @@
   .footer-grid {
     grid-template-columns: 1fr;
   }
+
+  .navbar {
+    height: 68px;
+  }
+
+  .navbar-inner {
+    gap: 0.45rem;
+  }
+
+  .brand-logo {
+    gap: 0.45rem;
+    font-size: 0.98rem;
+  }
+
+  .brand-logo img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .brand-logo-sub {
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+  }
+
+  .nav-actions {
+    gap: 0.35rem;
+  }
+
+  .lang-btn {
+    padding: 0.2rem 0.44rem;
+    font-size: 0.7rem;
+  }
+
+  #navAuthActionBtn {
+    padding: 0.4rem 0.72rem;
+    font-size: 0.76rem;
+  }
+
+  .mobile-toggle {
+    width: 36px;
+    height: 36px;
+    font-size: 1.15rem;
+  }
+}
+
+/* Footer Contact Icons */
+.footer-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: rgba(255, 255, 255, 0.86);
+  transition: color var(--transition-fast), transform var(--transition-fast);
+}
+
+.footer-contact-link:hover {
+  color: var(--color-gold);
+}
+
+.footer-contact-link svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.footer-ig-only {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--color-gold);
+  border: 1px solid rgba(213, 166, 90, 0.35);
+  transition: all var(--transition-fast);
+  margin-top: 0.25rem;
+}
+
+.footer-ig-only:hover {
+  background: var(--color-gold);
+  color: var(--color-primary-dark);
+  transform: translateY(-2px);
+}
+
+.footer-ig-only svg {
+  width: 20px;
+  height: 20px;
 }
